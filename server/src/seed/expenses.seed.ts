@@ -71,12 +71,12 @@ const EXPENSE_CATALOG = {
 
 export async function seedExpenses(
   shopId: string,
-  count = 60 // More expenses over 3 months
+  count = 240
 ) {
   const expenses = [];
   const categories = Object.keys(EXPENSE_CATALOG);
 
-  // Monthly fixed expenses (Rent & Salary) — exactly 1 per month for 3 months
+  // Monthly fixed expenses (Rent & Salary) — exactly 1 per month for 12 months
   const monthlyCategories = ["Rent", "Salary"];
   for (const category of monthlyCategories) {
     const descriptions = EXPENSE_CATALOG[category as keyof typeof EXPENSE_CATALOG];
@@ -86,10 +86,10 @@ export async function seedExpenses(
     };
     const range = amountRanges[category]!;
 
-    for (let month = 0; month < 3; month++) {
-      // Place monthly expense on day 1-5 of each month block
+    for (let month = 0; month < 12; month++) {
+      // Place monthly expense on day 1-5 of each month block.
       const dayOffset = month * 30 + faker.number.int({ min: 1, max: 5 });
-      const createdAt = getDateForDay(Math.min(dayOffset, 89));
+      const createdAt = getDateForDay(Math.min(dayOffset, 364));
 
       expenses.push({
         shopId,
@@ -106,7 +106,7 @@ export async function seedExpenses(
 
   // Variable/operational expenses (everything except Rent & Salary)
   const variableCategories = categories.filter(c => !monthlyCategories.includes(c));
-  const variableCount = count - 6; // subtract the 6 monthly entries above
+  const variableCount = count - 24; // subtract 12 months x 2 monthly categories
 
   for (let i = 0; i < variableCount; i++) {
     const category = faker.helpers.arrayElement(variableCategories);
@@ -127,8 +127,8 @@ export async function seedExpenses(
     const range = amountRanges[category] || { min: 100, max: 1000 };
     const amount = faker.number.int(range);
 
-    // Expenses spread evenly across 90 days
-    const dayOffset = faker.number.int({ min: 0, max: 89 });
+    // Expenses spread evenly across 365 days.
+    const dayOffset = faker.number.int({ min: 0, max: 364 });
     const createdAt = getDateForDay(dayOffset);
 
     expenses.push({

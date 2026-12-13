@@ -10,8 +10,6 @@ import BusinessChart from './components/BusinessChart';
 // import SyncStatus from './components/SyncStatus';
 import { getDashboardMetrics } from '@/api/dashboard';
 import type { DashboardPeriod, DashboardMetricsData } from '@/api/dashboard';
-import { useAutoTour } from '@/hooks/useTour';
-import '../../styles/tour.css';
 
 // type SyncStatusType = 'online' | 'syncing' | 'offline';
 type ChangeType = 'positive' | 'negative' | 'neutral';
@@ -38,20 +36,6 @@ const BusinessDashboard: React.FC = () => {
   const [selectedPeriod, setSelectedPeriod] = useState<DashboardPeriod>('month');
   const [metricsData, setMetricsData] = useState<DashboardMetricsData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [shouldStartTour, setShouldStartTour] = useState(false);
-  // const [syncStatus, setSyncStatus] = useState<SyncStatusType>('online');
-
-  // Initialize tour for new users
-  useAutoTour('business-dashboard', shouldStartTour);
-
-  // Check if user should see the tour (first time visit)
-  useEffect(() => {
-    const hasCompletedTour = localStorage.getItem('hasCompletedTour');
-    if (!hasCompletedTour) {
-      setShouldStartTour(true);
-      localStorage.setItem('hasCompletedTour', 'true');
-    }
-  }, []);
 
   // Fetch metrics when period changes
   useEffect(() => {

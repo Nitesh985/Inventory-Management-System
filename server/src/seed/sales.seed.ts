@@ -26,15 +26,14 @@ export async function seedSales(
   shopId: Types.ObjectId,
   customers: any[],
   products: any[],
-  count = 150 // More sales over 3 months
+  count = 650
 ) {
   const sales = [];
   
   // Track invoice numbers per shop to ensure uniqueness
   let invoiceCounter = 1;
 
-  // Distribute sales across 3 months (days 7-89, after initial setup week)
-  // Sales start after first week and increase over time (business growth pattern)
+  // Distribute sales across the full year, with more activity in recent months.
   for (let i = 0; i < count; i++) {
     const customer = faker.helpers.arrayElement(customers);
     const itemCount = faker.number.int({ min: 1, max: 5 });
@@ -99,18 +98,18 @@ export async function seedSales(
         paidAmount = totalAmount;
     }
 
-    // Sales distribution: fewer early, more recent (business growth)
-    // Week 2: 10%, Month 1: 25%, Month 2: 30%, Month 3: 35%
+    // Weighted distribution: approximately 15% in the oldest quarter,
+    // 25% in quarters two and three, and 35% in the latest quarter.
     const salesRoll = faker.number.float({ min: 0, max: 1 });
     let dayOffset: number;
-    if (salesRoll < 0.10) {
-      dayOffset = faker.number.int({ min: 7, max: 13 }); // Week 2
-    } else if (salesRoll < 0.35) {
-      dayOffset = faker.number.int({ min: 14, max: 29 }); // Rest of Month 1
+    if (salesRoll < 0.15) {
+      dayOffset = faker.number.int({ min: 0, max: 90 });
+    } else if (salesRoll < 0.40) {
+      dayOffset = faker.number.int({ min: 91, max: 181 });
     } else if (salesRoll < 0.65) {
-      dayOffset = faker.number.int({ min: 30, max: 59 }); // Month 2
+      dayOffset = faker.number.int({ min: 182, max: 272 });
     } else {
-      dayOffset = faker.number.int({ min: 60, max: 89 }); // Month 3 (most recent)
+      dayOffset = faker.number.int({ min: 273, max: 364 });
     }
     
     const createdAt = getDateForDay(dayOffset);

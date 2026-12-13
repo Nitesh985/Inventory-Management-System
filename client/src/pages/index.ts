@@ -6,7 +6,6 @@ export { default as NotFound } from "./NotFound";
 export { default as BusinessRegistration } from "./auth/business-registration";
 export { default as EmailVerification } from "./auth/email-verification";
 export { default as LogIn } from "./auth/logIn";
-export { default as Register } from "./auth/register";
 export { default as Signup } from "./auth/signup";
 
 // Dashboard & Feature pages

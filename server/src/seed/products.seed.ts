@@ -103,7 +103,7 @@ export async function seedProducts(
     } else if (productRoll < 0.9) {
       dayOffset = faker.number.int({ min: 7, max: 29 }); // Rest of first month
     } else {
-      dayOffset = faker.number.int({ min: 30, max: 89 }); // Later additions
+      dayOffset = faker.number.int({ min: 30, max: 364 }); // Later additions
     }
     const createdAt = getDateForDay(dayOffset);
 

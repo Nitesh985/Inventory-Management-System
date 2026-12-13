@@ -12,8 +12,6 @@ import { useFetch } from '@/hooks/useFetch';
 import { useMutation } from '@/hooks/useMutation';
 import { getExpenses, createExpense, updateExpense, deleteExpense } from '@/api/expenses';
 import { getBudgets, upsertBudget, deleteBudget as deleteBudgetApi } from '@/api/budgets';
-import { useAutoTour } from '@/hooks/useTour';
-import '@/styles/tour.css';
 
 
 const ExpenseTracking = () => {
@@ -23,19 +21,6 @@ const ExpenseTracking = () => {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [refreshKey, setRefreshKey] = useState<number>(0);
   const [budgetRefreshKey, setBudgetRefreshKey] = useState<number>(0);
-  const [shouldStartTour, setShouldStartTour] = useState(false);
-
-  // Initialize tour
-  useAutoTour('expense-tracking', shouldStartTour);
-
-  // Check if user should see the tour
-  useEffect(() => {
-    const hasSeenExpenseTour = localStorage.getItem('hasSeenExpenseTour');
-    if (!hasSeenExpenseTour) {
-      setShouldStartTour(true);
-      localStorage.setItem('hasSeenExpenseTour', 'true');
-    }
-  }, []);
 
   interface Receipt {
     id: number;

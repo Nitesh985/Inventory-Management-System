@@ -12,18 +12,20 @@ import { seedCategories } from "./category.seed.ts";
 import { seedBudgets } from "./budget.seed.ts";
 import { seedCredits } from "./credit.seed.ts";
 import { clearDatabase } from "./utils/clearDatabase.ts";
-import { generateTestUserId } from "./users.seed.ts";
+import { generateTestUserId, seedUsers, assignSeedUsersToShops } from "./users.seed.ts";
 import { getDateRange, SEED_DAYS } from "./utils/dateHelpers.ts";
+import { faker } from "@faker-js/faker";
 
 
 async function seed() {
   await connectToDB();
   await clearDatabase();
+  faker.seed(2026);
 
   const { start, end } = getDateRange();
   
   console.log("\n🌱 Starting database seed...\n");
-  console.log(`📅 Data will span ${SEED_DAYS} days (3 months):`);
+  console.log(`📅 Data will span ${SEED_DAYS} days (1 year):`);
   console.log(`   From: ${start.toLocaleDateString()} (Day 0 - Setup)`);
   console.log(`   To:   ${end.toLocaleDateString()} (Day ${SEED_DAYS - 1} - Today)`);
   console.log("");
@@ -36,35 +38,35 @@ async function seed() {
   console.log("");
   
   console.log("⏳ Timeline:");
-  console.log("   Week 1 (Day 0-6): Shops, Products, Suppliers, Inventory setup");
-  console.log("   Month 1 (Day 0-29): Most customers added, sales begin");
-  console.log("   Month 2 (Day 30-59): Business growth, more sales");
-  console.log("   Month 3 (Day 60-89): Peak activity, most recent data");
+  console.log("   Day 0-30: Initial setup and first customers");
+  console.log("   Throughout 1 year: Customers, sales, expenses and payments");
+  console.log("   Last 90 days: Highest sales activity");
   console.log("   Throughout: Expenses and payments");
   console.log("");
 
-  // NOTE: Users are NOT seeded - they must register through the auth system
-  console.log("⚠️  Note: Users are NOT seeded. Register through the auth system.");
+  const users = await seedUsers();
+  console.log(`👤 Created ${users.length} credential users`);
   console.log("");
 
-  const shops = await seedShops(2);
+  const shops = await seedShops(4);
+  await assignSeedUsersToShops(shops);
 
   // 1. Seed categories (global, not per-shop)
   const categories = await seedCategories();
-
-  // 2. Seed suppliers ONCE (Day 0-1)
-  const suppliers = await seedSuppliers(20);
-  console.log(`📦 Created ${suppliers.length} suppliers`);
- 
-  // 3. Attach suppliers to shops (shared + unique)
-  await assignSuppliersToShops(shops, suppliers);
-  console.log("✓ Assigned suppliers to shops");
 
   for (const shop of shops){
     console.log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
     console.log(`📦 Seeding data for: ${shop.name}`);
     console.log(`   Shop ID: ${shop._id}`);
     console.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+
+    // 2. Seed suppliers for this shop
+    const suppliers = await seedSuppliers(20, shop._id);
+    console.log(`   ✓ ${suppliers.length} suppliers`);
+
+    // 3. Assign suppliers to this shop
+    await assignSuppliersToShops([shop], suppliers);
+    console.log("   ✓ Assigned suppliers to shop");
 
     // Get suppliers assigned to this shop
     const shopSuppliers = shop.supplierIds
@@ -73,9 +75,9 @@ async function seed() {
         )
       : [];
     
-    // Spread across 3 months: Customers
+    // Spread across the full year: Customers
     const customers = await seedCustomers(shop._id.toString());
-    console.log(`   ✓ ${customers.length} customers (throughout 3 months)`);
+    console.log(`   ✓ ${customers.length} customers (throughout 1 year)`);
     
     // Week 1 mostly: Products (with category and supplier links)
     const products = await seedProducts(shop._id.toString(), categories, shopSuppliers);
@@ -111,8 +113,9 @@ async function seed() {
   console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
   console.log("\n📝 To use in frontend:");
   console.log("   - The mockup middleware uses Shop ID: 000000000000000000000001");
-  console.log("   - Register a new user through the auth system");
-  console.log("   - Data spans 3 months for realistic dashboard metrics\n");
+  console.log("   - Sign in with ram@seed.local, sita@seed.local, or hari@seed.local");
+  console.log("   - Seed password: Seed@12345");
+  console.log("   - Data spans 1 year for realistic dashboard and report metrics\n");
   
   process.exit(0);
 }

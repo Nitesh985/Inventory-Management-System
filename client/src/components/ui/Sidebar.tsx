@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useLocation, Link, useNavigate } from "react-router-dom";
+import { useLocation, Link } from "react-router-dom";
 import Icon from "../AppIcon";
 import Button from "./Button";
 import Logo from "../../assets/logo.png";
@@ -20,7 +20,6 @@ const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate()
   
 
   const navigationSections = [
@@ -181,19 +180,18 @@ const Sidebar: React.FC<SidebarProps> = ({
                     variant={isActive ? "default" : "ghost"}
                     size="sm"
                     className={`w-full justify-start ${isCollapsed ? "px-2" : "px-3"}`}
-                    onClick={() => {
-                      navigate(item.path)
-                      handleMobileClose();
-                    }}
+                    asChild
                   >
-                    <Icon
-                      name={item?.icon}
-                      size={20}
-                      className="flex-shrink-0"
-                    />
-                    {!isCollapsed && (
-                      <span className="ml-3 truncate">{item?.label}</span>
-                    )}
+                    <Link to={item.path} onClick={handleMobileClose}>
+                      <Icon
+                        name={item?.icon}
+                        size={20}
+                        className="flex-shrink-0"
+                      />
+                      {!isCollapsed && (
+                        <span className="ml-3 truncate">{item?.label}</span>
+                      )}
+                    </Link>
                   </Button>
                 );
               })}
@@ -285,21 +283,22 @@ const Sidebar: React.FC<SidebarProps> = ({
             section?.items?.map((item) => {
               const isActive = location?.pathname === item?.path;
               return (
-                <Link to={item?.path}>
                   <Button
                     key={item?.path}
                     variant="ghost"
                     size="sm"
+                    asChild
                     className={`flex flex-col items-center space-y-1 min-w-0 flex-1 ${
                       isActive ? "text-primary" : "text-muted-foreground"
                     }`}
                   >
+                    <Link to={item?.path} onClick={handleMobileClose}>
                     <Icon name={item?.icon} size={20} />
                     <span className="text-xs truncate">
                       {item?.label?.split(" ")?.[0]}
                     </span>
+                    </Link>
                   </Button>
-                </Link>
               );
             }),
           )}

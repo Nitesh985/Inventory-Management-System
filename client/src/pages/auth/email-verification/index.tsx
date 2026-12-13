@@ -1,71 +1,131 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/AppIcon";
-import { useNavigate } from "react-router-dom";
-// import { useFetch } from "@/hooks/useFetch";
-// import { getVerificationCode, verifyOtpCode } from "@/api/users";
+import { useLocation, useNavigate } from "react-router-dom";
+import api from "@/api/axiosApi";
 import axios from "axios";
-// import { sendVerificationCode } from "@/api/users";
-// import { useMutation } from "@/hooks/useMutation";
 
-const EmailVerification = () => {
-  const [isLoading, setIsLoading] = useState(false);
-  const [code, setCode] = useState("");
-  const navigate = useNavigate();
-  const [resendTimer, setResendTimer] = useState(60);
-  const [sendCodeLoading, setSendCodeLoading] = useState(false);
-  const [verifyCodeLoading, setVerifyCodeLoading] = useState(false);
-  // const {mutate:sendVerifyCode, loading:sendCodeLoading} = useMutation<any, void>(sendVerificationCode)
-  // const {mutate:mutateVerifyCode, loading:verifyCodeLoading, data:verifyCodeRes} = useMutation(verifyOtpCode)
+type VerificationResponse = {
+  success?: boolean;
+  message?: string;
+  data?: {
+    expiresAt?: string;
+  };
+};
 
-  // const resendEmail = async () => {
-  //   await refetch()
-  //   setResendTimer(120)
-  // }
+type VerificationLocationState = {
+  expiresAt?: string;
+};
 
-  // Handle resend countdown
-  useEffect(() => {
-    if (resendTimer > 0) {
-      const timer = setTimeout(() => setResendTimer(resendTimer - 1), 1000);
-      return () => clearTimeout(timer);
+const getRequestErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError<{ message?: string }>(error)) {
+    if (error.response?.data?.message) {
+      return error.response.data.message;
     }
-  }, [resendTimer]);
 
-  
-  const sendVerifyCode = async () => {
-    const res = await axios.post("/api/users/send-verification-code")
-    if (res.data.success){
-      alert("Check your email for the code")
+    if (!error.response) {
+      return "Unable to reach the server. Check your connection and try again.";
     }
+
+    return fallback;
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (code.length === 6) {
-      setIsLoading(true);
-      try {
-        const verifyCodeRes = await axios.post("/api/users/verify-code", {
-          inputCode: code,
-        });
-        // await mutateVerifyCode({inputCode:code})
-        // console.log(verifyCodeRes)
-        const verified = verifyCodeRes?.data?.success;
-        if (verified) {
-          alert("Congratulations! You were successfully verified!");
-          navigate("/inventory-management");
-        }
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setIsLoading(false);
+  return error instanceof Error ? error.message : fallback;
+};
+
+const EmailVerification = () => {
+  const location = useLocation();
+  const [code, setCode] = useState("");
+  const [expiresAt, setExpiresAt] = useState(() => {
+    const state = location.state as VerificationLocationState | null;
+    const timestamp = Date.parse(state?.expiresAt ?? "");
+    return Number.isNaN(timestamp) ? 0 : timestamp;
+  });
+  const [now, setNow] = useState(Date.now());
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [sendCodeLoading, setSendCodeLoading] = useState(false);
+  const [verifyCodeLoading, setVerifyCodeLoading] = useState(false);
+  const navigate = useNavigate();
+  const remainingSeconds = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+  const hasActiveCode = remainingSeconds > 0;
+
+  useEffect(() => {
+    if (!expiresAt) {
+      return;
+    }
+
+    setNow(Date.now());
+    const intervalId = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(intervalId);
+  }, [expiresAt]);
+
+  const sendVerifyCode = async () => {
+    setErrorMessage("");
+    setSuccessMessage("");
+    setSendCodeLoading(true);
+
+    try {
+      const response = await api.post<VerificationResponse>("/users/send-verification-code");
+      const newExpiry = Date.parse(response.data.data?.expiresAt ?? "");
+
+      if (!response.data.success || Number.isNaN(newExpiry)) {
+        setErrorMessage(response.data.message || "Could not send a verification code. Please try again.");
+        return;
       }
+
+      setCode("");
+      setExpiresAt(newExpiry);
+      setNow(Date.now());
+      setSuccessMessage("A new verification code was sent to your email.");
+    } catch (error) {
+      setErrorMessage(getRequestErrorMessage(error, "Could not send a verification code. Please try again."));
+    } finally {
+      setSendCodeLoading(false);
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    if (!hasActiveCode) {
+      setErrorMessage("This verification code has expired. Request a new code to continue.");
+      return;
+    }
+
+    if (code.length !== 6) {
+      setErrorMessage("Enter the complete 6-digit verification code.");
+      return;
+    }
+
+    setVerifyCodeLoading(true);
+    try {
+      const response = await api.post<VerificationResponse>("/users/verify-code", {
+        inputCode: code,
+      });
+
+      if (response.data.success) {
+        navigate("/inventory-management");
+        return;
+      }
+
+      setErrorMessage(response.data.message || "We couldn't verify that code. Please try again.");
+    } catch (error) {
+      setErrorMessage(getRequestErrorMessage(error, "We couldn't verify that code. Please try again."));
+    } finally {
+      setVerifyCodeLoading(false);
+    }
+  };
+
+  const formattedRemainingTime = `${Math.floor(remainingSeconds / 60)
+    .toString()
+    .padStart(2, "0")}:${(remainingSeconds % 60).toString().padStart(2, "0")}`;
+
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      {/* Header with Icon */}
       <div className="text-center space-y-4 animate-fade-in">
         <div className="relative inline-block mx-auto">
           <div className="absolute inset-0 bg-gradient-to-r from-blue-400 to-blue-300 rounded-full blur-2xl opacity-40 animate-pulse"></div>
@@ -85,75 +145,101 @@ const EmailVerification = () => {
         </div>
       </div>
 
-      {/* Verification Code Input */}
-      <div
-        className="space-y-4 animate-fade-in-delay"
-        style={{ animationDelay: "0.1s" }}
-      >
+      {errorMessage && (
+        <div
+          className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          role="alert"
+        >
+          <Icon name="AlertCircle" size={18} className="mt-0.5 shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {successMessage && (
+        <div
+          className="flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
+          role="status"
+        >
+          <Icon name="CheckCircle" size={18} className="mt-0.5 shrink-0" />
+          <span>{successMessage}</span>
+        </div>
+      )}
+
+      <div className="space-y-4 animate-fade-in-delay" style={{ animationDelay: "0.1s" }}>
         <div className="space-y-3">
-          <label className="block text-sm font-semibold text-gray-700">
+          <label htmlFor="verification-code" className="block text-sm font-semibold text-gray-700">
             Verification Code
           </label>
           <div className="relative group">
             <div className="absolute inset-0 bg-gradient-to-r from-blue-400 to-blue-300 rounded-lg opacity-0 group-focus-within:opacity-20 blur transition-opacity duration-300"></div>
             <Input
+              id="verification-code"
               placeholder="000000"
               value={code}
-              onChange={(e) =>
-                setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
-              }
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               className="relative text-center text-3xl tracking-[0.5em] font-mono font-bold py-4 px-4 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 focus:shadow-lg transition-all bg-white/80 hover:bg-white hover:border-gray-300"
               required
-              disabled={sendCodeLoading}
+              disabled={!hasActiveCode || sendCodeLoading || verifyCodeLoading}
               autoFocus
               maxLength={6}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              aria-describedby="verification-code-status"
             />
           </div>
         </div>
 
-        {/* Resend Timer */}
-        <div className="flex justify-center pt-2">
-          {resendTimer > 0 ? (
-            <p className="text-sm text-gray-600 font-medium">
-              Resend code in{" "}
-              <span className="font-bold text-blue-600 animate-pulse">
-                {resendTimer}s
-              </span>
+        <div id="verification-code-status" className="text-center text-sm font-medium" aria-live="polite">
+          {hasActiveCode ? (
+            <p className="text-gray-600">
+              Enter this code within{" "}
+              <span className="font-bold text-blue-600 tabular-nums">{formattedRemainingTime}</span>
             </p>
           ) : (
+            <p className="text-amber-700">
+              {expiresAt
+                ? "This code has expired. Request a new one to continue."
+                : "Request a verification code to start the 1-minute timer."}
+            </p>
+          )}
+        </div>
+
+        <div className="flex justify-center pt-1">
+          {!hasActiveCode && (
             <button
               type="button"
-              className="text-sm font-bold text-blue-600 hover:text-blue-700 hover:underline transition-all"
+              className="text-sm font-bold text-blue-600 hover:text-blue-700 hover:underline transition-all disabled:cursor-not-allowed disabled:opacity-60"
               onClick={sendVerifyCode}
+              disabled={sendCodeLoading || verifyCodeLoading}
             >
-              Didn't receive a code? Resend now
+              {sendCodeLoading ? "Sending code..." : "Send a verification code"}
             </button>
           )}
         </div>
       </div>
 
-      {/* Submit Button */}
       <Button
         type="submit"
         fullWidth
         size="lg"
-        disabled={code.length !== 6 || isLoading}
-        loading={isLoading}
+        disabled={code.length !== 6 || !hasActiveCode || verifyCodeLoading || sendCodeLoading}
+        loading={verifyCodeLoading}
         className="py-3 text-base font-bold bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 text-white hover:from-blue-700 hover:via-blue-700 hover:to-blue-800 rounded-lg shadow-lg hover:shadow-xl transition-all transform hover:scale-105 disabled:scale-100 disabled:opacity-60 disabled:shadow-md relative overflow-hidden group animate-fade-in-delay"
         style={{ animationDelay: "0.2s" }}
       >
         <span className="relative z-10 flex items-center justify-center">
-          {verifyCodeLoading ? (
-            <>
-              <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
-              Verifying...
-            </>
-          ) : (
-            "Verify Account"
-          )}
+          {verifyCodeLoading ? "Verifying..." : "Verify Account"}
         </span>
         <div className="absolute inset-0 bg-gradient-to-r from-blue-700 to-blue-800 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
       </Button>
+
+      <div className="text-center">
+        {hasActiveCode ? (
+          <p className="text-sm text-gray-600">
+            Didn't receive the email? You can request another code after this one expires.
+          </p>
+        ) : null}
+      </div>
 
       <style>{`
         @keyframes fadeIn {

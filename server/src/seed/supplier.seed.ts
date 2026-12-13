@@ -86,7 +86,14 @@ export async function assignSuppliersToShops(
   }
 }
 
-export async function seedSuppliers(count = 20) {
+export async function seedSuppliers(
+  count = 20,
+  shopId?: string | { toString(): string },
+) {
+  if (!shopId) {
+    throw new Error("A shopId is required to seed suppliers");
+  }
+
   const suppliers = [];
   const usedNames = new Set<string>();
 
@@ -104,11 +111,12 @@ export async function seedSuppliers(count = 20) {
     if (supplierRoll < 0.8) {
       dayOffset = faker.number.int({ min: 0, max: 6 }); // First week
     } else {
-      dayOffset = faker.number.int({ min: 7, max: 45 }); // Added later
+      dayOffset = faker.number.int({ min: 7, max: 364 }); // Added later
     }
     const createdAt = getDateForDay(dayOffset);
 
     suppliers.push({
+      shopId,
       name,
 
       // 75% chance phone exists

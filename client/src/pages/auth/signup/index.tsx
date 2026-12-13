@@ -11,7 +11,7 @@ import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
 import { signUp, signIn } from '@/lib/auth-client';
 import { sendVerificationCode } from '@/api/users';
-import axios from 'axios';
+import { getAuthErrorMessage } from '@/api/authErrors';
 
 
 
@@ -66,10 +66,10 @@ const checkPasswordStrength = (password: string) => {
 
 // 1. Define the validation schema
 const signupSchema = z.object({
-  fullName: z.string().min(2, 'Full name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-  confirmPassword: z.string().min(8, 'Please confirm your password'),
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100, 'Full name is too long'),
+  email: z.string().trim().email('Please enter a valid email address').max(254, 'Email address is too long'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(128, 'Password is too long'),
+  confirmPassword: z.string().min(8, 'Please confirm your password').max(128, 'Password is too long'),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
@@ -101,6 +101,13 @@ const SignupPage = () => {
   const passwordValue = watch('password') || password;
   const passwordStrength = useMemo(() => checkPasswordStrength(passwordValue), [passwordValue]);
 
+  const signUpGoogle = async () => {
+    const { error } = await signIn.social();
+    if (error) {
+      setRegistrationError(getAuthErrorMessage(error, 'Google sign-up is unavailable.'));
+    }
+  };
+
   const getColorClasses = (color: string) => {
     const colorMap: Record<string, { bar: string; text: string; bg: string }> = {
       red: { bar: 'bg-red-500', text: 'text-red-600', bg: 'bg-red-100' },
@@ -114,25 +121,38 @@ const SignupPage = () => {
 
 
     const signUpUser = async (data:SignupFormData) => {
-      setIsLoading(true)
+        setRegistrationError('');
+        setIsLoading(true)
     try {
       const { data:resData, error} = await signUp.email({
-      name: data.fullName,
-      email: data.email,
+        name: data.fullName.trim(),
+        email: data.email.trim().toLowerCase(),
       password: data.password
     })
 
     if (error){
-      setRegistrationError(error?.message ?? "An unexpected error occurred. Please try again.")
+        setRegistrationError(getAuthErrorMessage(error, "Unable to create your account. Please try again."));
       return
     }
     
     if (resData){
-      await sendVerificationCode(data.email)
-      navigate("/verify-email")
+        try {
+          const verificationResponse = await sendVerificationCode(data.email.trim().toLowerCase())
+          navigate("/verify-email", {
+            state: {
+              expiresAt: verificationResponse?.data?.expiresAt ?? verificationResponse?.expiresAt,
+            },
+          })
+        } catch (error: unknown) {
+          setRegistrationError(
+            getAuthErrorMessage(error, "Your account was created, but the verification code could not be sent. Please try again.")
+          )
+        }
+      } else {
+        setRegistrationError("Unable to create your account. Please try again.")
     }
-    } catch (error){
-      setRegistrationError("An unexpected error occurred. Please try again.")
+      } catch (error: unknown){
+        setRegistrationError(getAuthErrorMessage(error, "Unable to create your account. Please try again."));
     } finally {
       setIsLoading(false)
     }

@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 import { useFetch } from '@/hooks/useFetch';
@@ -19,6 +20,7 @@ interface Alert {
 }
 
 const InventoryAlerts = () => {
+  const navigate = useNavigate();
   const { data: productsData, loading } = useFetch(getAllProducts, []);
   
   const products = useMemo(() => {
@@ -121,7 +123,7 @@ const InventoryAlerts = () => {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => window.location.href = '/inventory-management'}
+          onClick={() => navigate('/inventory-management')}
         >
           Manage Inventory
         </Button>
@@ -169,7 +171,7 @@ const InventoryAlerts = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => window.location.href = `/inventory-management?sku=${alert?.sku}`}
+                  onClick={() => navigate(`/inventory-management?sku=${encodeURIComponent(alert?.sku)}`)}
                 >
                   <Icon name="ExternalLink" size={14} />
                 </Button>

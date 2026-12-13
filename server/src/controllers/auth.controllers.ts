@@ -46,6 +46,18 @@ const register = asyncHandler(async (req: Request, res: Response) => {
   if (!name || !email || !password) {
     throw new ApiError(400, 'Name, email, and password are required.');
   }
+  if (typeof name !== 'string' || name.trim().length < 2) {
+    throw new ApiError(400, 'Full name must be at least 2 characters.');
+  }
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    throw new ApiError(400, 'Please enter a valid email address.');
+  }
+  if (typeof password !== 'string' || password.length < 8) {
+    throw new ApiError(400, 'Password must be at least 8 characters.');
+  }
+  if (password.length > 128) {
+    throw new ApiError(400, 'Password is too long.');
+  }
 
   const user = await createCredentialUser({ name, email, password });
   const tokens = await issueTokensForUser(user._id.toString());
@@ -60,6 +72,12 @@ const login = asyncHandler(async (req: Request, res: Response) => {
 
   if (!email || !password) {
     throw new ApiError(400, 'Email and password are required.');
+  }
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    throw new ApiError(400, 'Please enter a valid email address.');
+  }
+  if (typeof password !== 'string' || password.length < 8) {
+    throw new ApiError(400, 'Password must be at least 8 characters.');
   }
 
   const user = await verifyUserPassword(email, password);

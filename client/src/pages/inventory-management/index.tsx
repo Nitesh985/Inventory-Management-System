@@ -20,8 +20,6 @@ import {
 } from "@/api/products";
 import { updateInventory, createOrUpdateInventory } from "@/api/inventory";
 import BusinessOnboardingModal from "@/components/onboarding/BusinessOnboardingModal";
-import { useAutoTour } from "@/hooks/useTour";
-import "@/styles/tour.css";
 
 // Backend product structure (from API)
 interface BackendProduct {
@@ -68,7 +66,7 @@ interface Filters {
 }
 
 const InventoryManagement: React.FC = () => {
-  const { data: session, isPending } = useSession();
+  const { data: session } = useSession();
   // const [onboardingCompleted, setOnboardingCompleted] = useState(true)
   const onboardingCompleted = session?.user?.onBoardingCompleted;
 
@@ -80,19 +78,6 @@ const InventoryManagement: React.FC = () => {
     useState<boolean>(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [refreshKey, setRefreshKey] = useState<number>(0);
-  const [shouldStartTour, setShouldStartTour] = useState(false);
-
-  // Initialize tour
-  useAutoTour('inventory-management', shouldStartTour);
-
-  // Check if user should see the tour
-  useEffect(() => {
-    const hasSeenInventoryTour = localStorage.getItem('hasSeenInventoryTour');
-    if (!hasSeenInventoryTour) {
-      setShouldStartTour(true);
-      localStorage.setItem('hasSeenInventoryTour', 'true');
-    }
-  }, []);
 
   const {
     data: productsData,
@@ -476,11 +461,6 @@ const InventoryManagement: React.FC = () => {
     console.log("Import completed:", results || []);
   };
   
-  if (isPending) {
-    return <div>Loading...</div>;
-  }
-
-
   return (
     <div className="relative min-h-screen bg-background">
       <div

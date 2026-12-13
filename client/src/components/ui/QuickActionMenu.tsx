@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Icon from "../AppIcon";
 import Button from "./Button";
 
@@ -8,6 +9,7 @@ interface QuickActionMenuProps {
 
 const QuickActionMenu: React.FC<QuickActionMenuProps> = ({ className = "" }) => {
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const navigate = useNavigate();
 
   const quickActions = [
     {
@@ -41,8 +43,8 @@ const QuickActionMenu: React.FC<QuickActionMenuProps> = ({ className = "" }) => 
   ];
 
   const handleActionClick = (path: string): void => {
-    window.location.href = path;
     setIsExpanded(false);
+    navigate(path);
   };
 
   return (

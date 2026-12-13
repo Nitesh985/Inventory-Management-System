@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Icon from "../AppIcon";
 import Button from "./Button";
 import Logo from "../../assets/logo.png";
 import { signOut } from "@/lib/auth-client";
-import { useTour } from "@/hooks/useTour";
 import FeedbackModal from "./FeedbackModal";
 
 interface HeaderProps {
@@ -18,7 +17,6 @@ const Header: React.FC<HeaderProps> = ({ onMenuToggle, syncStatus = "online" }) 
   const [showFeedback, setShowFeedback] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { startTour } = useTour('business-dashboard');
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
@@ -110,10 +108,12 @@ const Header: React.FC<HeaderProps> = ({ onMenuToggle, syncStatus = "online" }) 
                 variant={isActive ? "default" : "ghost"}
                 size="sm"
                 className="flex items-center space-x-2 px-3"
-                onClick={() => navigate(item?.path)}
+                asChild
               >
-                <Icon name={item?.icon} size={16} />
-                <span>{item?.label}</span>
+                <Link to={item.path}>
+                  <Icon name={item?.icon} size={16} />
+                  <span>{item?.label}</span>
+                </Link>
               </Button>
             );
           })}
@@ -151,7 +151,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuToggle, syncStatus = "online" }) 
                     <button
                       key={item?.path}
                       onClick={() => {
-                        window.location.href = item?.path;
+                        navigate(item.path);
                         setShowMoreMenu(false);
                       }}
                       className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-foreground hover:bg-muted transition-smooth"
@@ -162,17 +162,6 @@ const Header: React.FC<HeaderProps> = ({ onMenuToggle, syncStatus = "online" }) 
                   ))}
 
                   <div className="border-t border-border my-2"></div>
-
-                  <button 
-                    className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-foreground hover:bg-muted transition-smooth"
-                    onClick={() => {
-                      setShowMoreMenu(false);
-                      startTour(true);
-                    }}
-                  >
-                    <Icon name="HelpCircle" size={16} />
-                    <span>Start Tour</span>
-                  </button>
 
                   <button 
                     className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-foreground hover:bg-muted transition-smooth"

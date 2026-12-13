@@ -243,7 +243,7 @@ export const createCredentialUser = async ({ name, email, password }: { name: st
   const existingUser = await findUserByEmail(normalizedEmail);
 
   if (existingUser) {
-    throw new ApiError(400, 'An account with this email already exists.');
+    throw new ApiError(409, 'An account already exists with this email. Please sign in instead.');
   }
 
   const now = new Date();

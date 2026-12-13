@@ -66,17 +66,8 @@ export async function seedCustomers(
     }
     usedNames.add(name);
 
-    // Customers are added throughout the 3 months, with more in the first month
-    // 60% in first month, 25% in second month, 15% in third month
-    const monthRoll = faker.number.float({ min: 0, max: 1 });
-    let dayOffset: number;
-    if (monthRoll < 0.6) {
-      dayOffset = faker.number.int({ min: 0, max: 29 }); // First month
-    } else if (monthRoll < 0.85) {
-      dayOffset = faker.number.int({ min: 30, max: 59 }); // Second month
-    } else {
-      dayOffset = faker.number.int({ min: 60, max: 89 }); // Third month
-    }
+    // Customers are spread across the full year.
+    const dayOffset = faker.number.int({ min: 0, max: 364 });
     const createdAt = getDateForDay(dayOffset);
 
     customers.push({
@@ -84,8 +75,8 @@ export async function seedCustomers(
       name,
       
       // 85% chance phone exists (most customers have phone in Nepal)
-      phone: faker.helpers.maybe(
-        () => `98${faker.number.int({ min: 10000000, max: 99999999 })}`,
+      contact: faker.helpers.maybe(
+        () => [`98${faker.number.int({ min: 10000000, max: 99999999 })}`],
         { probability: 0.85 }
       ),
 

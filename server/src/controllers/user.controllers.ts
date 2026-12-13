@@ -68,16 +68,16 @@ const sendVerificationCode = asyncHandler(async (req: Request, res: Response) =>
       ">
         ${code}
       </div>
-      <p>This code expires in 2 minutes.</p>
+      <p>This code expires in 1 minute.</p>
     `,
-    text: `Your verification code is ${code}. It expires in a minutes.`,
+    text: `Your verification code is ${code}. It expires in 1 minute.`,
   });
   
   console.log("Sent the email")
   
   return res.status(200)
     .json(
-      new ApiResponse(200, {}, "The verification code was successfully made")
+      new ApiResponse(200, { expiresAt: expiresAt.toISOString() }, "The verification code was successfully sent")
     )  
 })
 
@@ -89,7 +89,7 @@ const checkVerificationCode = asyncHandler (async (req: Request, res: Response)=
   })
   
   if (!findOtp){
-    throw new ApiError(400, "Not so vaid otp!")
+    throw new ApiError(400, "No active verification code found. Request a new code.")
   }
   
    
@@ -99,16 +99,16 @@ const checkVerificationCode = asyncHandler (async (req: Request, res: Response)=
   
   if (findOtp.attempts >= MAX_OTP_ATTEMPTS) {
     await EmailOtp.deleteOne({ _id: findOtp._id });
-    throw new Error("Too many attempts. Code expired.");
+    throw new ApiError(400, "Too many attempts. Request a new verification code.");
   }
   
   const inputHash = createCryptoHash(inputCode)
   
   if (inputHash != findOtp.hashedCode){
     findOtp.attempts += 1
-    findOtp.save()
+    await findOtp.save()
     
-    throw new ApiError(400, "The otp is invalid!")
+    throw new ApiError(400, "That verification code is incorrect. Please try again.")
   }
   
   // Update user's emailVerified status in better-auth

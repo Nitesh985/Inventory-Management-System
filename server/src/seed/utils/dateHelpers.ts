@@ -1,19 +1,19 @@
 // src/seed/utils/dateHelpers.ts
 
-// Total days to seed (3 months = ~90 days)
-export const SEED_DAYS = 90;
+// Total days to seed (one year).
+export const SEED_DAYS = 365;
 
 /**
- * Returns a date for a specific day in the 3-month seeding window.
- * Day 0 = 90 days ago (oldest)
- * Day 89 = today (newest)
+ * Returns a date for a specific day in the one-year seeding window.
+ * Day 0 = 365 days ago (oldest)
+ * Day 364 = today (newest)
  * 
- * @param dayOffset - 0 to 89, where 0 is 90 days ago and 89 is today
+ * @param dayOffset - 0 to 364
  * @param randomizeTime - if true, adds random hours/minutes within that day
  */
 export function getDateForDay(dayOffset: number, randomizeTime = true): Date {
   const now = new Date();
-  const daysAgo = (SEED_DAYS - 1) - dayOffset; // Convert to days ago (0 -> 89 days ago, 89 -> 0 days ago)
+  const daysAgo = (SEED_DAYS - 1) - dayOffset;
   
   const date = new Date(now);
   date.setDate(date.getDate() - daysAgo);
@@ -44,7 +44,7 @@ export function getRandomDateInRange(fromDay: number, toDay: number): Date {
 }
 
 /**
- * Get dates for the entire 3-month period
+ * Get dates for the entire one-year period
  */
 export function getDateRange(): { start: Date; end: Date } {
   return {

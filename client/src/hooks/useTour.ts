@@ -1,8 +1,3 @@
-import { useEffect, useState } from 'react';
-import { driver } from 'driver.js';
-import 'driver.js/dist/driver.css';
-import { updateTourStatus } from '@/api/users';
-
 export type TourType = 'business-dashboard' | 'inventory-management' | 'sales-recording' | 'expense-tracking';
 
 interface TourStep {
@@ -232,59 +227,13 @@ const tourConfigurations: Record<TourType, TourStep[]> = {
 };
 
 export const useTour = (tourType: TourType) => {
-  const [isTourActive, setIsTourActive] = useState(false);
-
-  const startTour = async (skipStatusUpdate = false) => {
-    const steps = tourConfigurations[tourType] || businessDashboardSteps;
-
-    const driverObj = driver({
-      showProgress: true,
-      steps: steps,
-      onDestroyed: async () => {
-        setIsTourActive(false);
-        // Update tour status on the backend when user completes the tour
-        if (!skipStatusUpdate && tourType === 'business-dashboard') {
-          try {
-            await updateTourStatus(true);
-          } catch (error) {
-            console.error('Failed to update tour status:', error);
-          }
-        }
-      },
-      popoverClass: 'driverjs-theme',
-      nextBtnText: 'Next →',
-      prevBtnText: '← Back',
-      doneBtnText: 'Got it! ✓',
-      allowClose: true,
-      overlayClickNext: false,
-    });
-
-    setIsTourActive(true);
-    driverObj.drive();
-  };
-
   return {
-    startTour,
-    isTourActive,
+    startTour: async () => {},
+    isTourActive: false,
   };
 };
 
 // Auto-start tour for new users
 export const useAutoTour = (tourType: TourType, shouldStartTour: boolean) => {
-  const { startTour } = useTour(tourType);
-  const [hasStarted, setHasStarted] = useState(false);
-
-  useEffect(() => {
-    // Add a delay to ensure all DOM elements are rendered
-    const timer = setTimeout(() => {
-      if (shouldStartTour && !hasStarted) {
-        setHasStarted(true);
-        startTour();
-      }
-    }, 1000); // 1 second delay
-
-    return () => clearTimeout(timer);
-  }, [shouldStartTour, hasStarted, startTour]);
-
-  return { startTour };
+  return { startTour: async () => {} };
 };

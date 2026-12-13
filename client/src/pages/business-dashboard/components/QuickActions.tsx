@@ -1,8 +1,10 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 
 const QuickActions = () => {
+  const navigate = useNavigate();
   const actions = [
     {
       label: "Record Sale",
@@ -42,7 +44,7 @@ const QuickActions = () => {
   ];
 
   const handleActionClick = (path: string): void => {
-    window.location.href = path;
+    navigate(path);
   };
 
   return (

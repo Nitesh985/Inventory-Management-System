@@ -2,13 +2,15 @@
 import Shop from "../models/shop.models.ts";
 import { faker } from "@faker-js/faker";
 import mongoose from "mongoose";
-import { generateTestUserId } from "./users.seed.ts";
+import { USER_IDS } from "./users.seed.ts";
 import { getDateForDay } from "./utils/dateHelpers.ts";
 
 // Generate consistent shop IDs so we can reference them in mockup middleware
 const SHOP_IDS = [
   new mongoose.Types.ObjectId("000000000000000000000001"),
   new mongoose.Types.ObjectId("000000000000000000000002"),
+  new mongoose.Types.ObjectId("000000000000000000000003"),
+  new mongoose.Types.ObjectId("000000000000000000000004"),
 ];
 
 // Realistic Nepali shop data
@@ -48,10 +50,9 @@ const SHOP_DATA = [
 ];
 
 export async function seedShops(count = 2) {
-  const ownerId = generateTestUserId();
   const shops = [];
 
-  // Shops created on Day 0 (90 days ago - business setup)
+  // Shops created on Day 0 (one year ago - business setup)
   const createdAt = getDateForDay(0);
 
   for (let i = 0; i < count; i++) {
@@ -71,7 +72,7 @@ export async function seedShops(count = 2) {
       _id: SHOP_IDS[i] || new mongoose.Types.ObjectId(),
       name: shopData.name,
       useBS: faker.datatype.boolean({ probability: 0.7 }), // 70% use BS calendar
-      ownerId: ownerId,
+      ownerId: new mongoose.Types.ObjectId(USER_IDS[i % USER_IDS.length].toString()),
       businessType: shopData.businessType,
       
       // Business Profile Fields (optional with random inclusion)

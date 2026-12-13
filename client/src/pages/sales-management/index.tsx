@@ -11,8 +11,6 @@ import SalesPagination from './components/SalesPagination'
 import SaleDetailsModal from './components/SaleDetailsModal'
 import { getAllSales, updateSaleStatus } from '@/api/sales'
 import { useNavigate } from 'react-router-dom'
-import { useAutoTour } from '@/hooks/useTour'
-import '@/styles/tour.css'
 
 const PAGE_SIZE = 10
 
@@ -79,19 +77,6 @@ const SalesManagementPage = () => {
     endDate: '',
     status: ''
   })
-  const [shouldStartTour, setShouldStartTour] = useState(false)
-
-  // Initialize tour
-  useAutoTour('sales-recording', shouldStartTour)
-
-  // Check if user should see the tour
-  useEffect(() => {
-    const hasSeenSalesTour = localStorage.getItem('hasSeenSalesTour')
-    if (!hasSeenSalesTour) {
-      setShouldStartTour(true)
-      localStorage.setItem('hasSeenSalesTour', 'true')
-    }
-  }, [])
 
   useEffect(() => {
     fetchSales()

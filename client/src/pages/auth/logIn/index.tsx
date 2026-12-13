@@ -8,6 +8,7 @@ import LoginFooter from '../shared/components/AuthFooter';
 import type { LoginFormData, LoginFormErrors } from './types';
 import { signIn } from '@/lib/auth-client';
 import { useSession } from '@/lib/auth-client';
+import { getAuthErrorMessage } from '@/api/authErrors';
 
 
 
@@ -58,8 +59,8 @@ const LoginPage = () => {
     // Password validation
     if (!data.password) {
       newErrors.password = 'Password is required';
-    } else if (data.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+    } else if (data.password.length < 8) {
+      newErrors.password = 'Password must be at least 8 characters';
     }
 
     return newErrors;
@@ -84,7 +85,9 @@ const LoginPage = () => {
       });
 
       if (error) {
-        setErrors({ general: error.message || 'Invalid email or password. Please try again.' });
+        setErrors({
+          general: getAuthErrorMessage(error, 'Invalid email or password. Please try again.')
+        });
         return;
       }
    
@@ -98,8 +101,10 @@ const LoginPage = () => {
       } else {
         setErrors({ general: 'Invalid email or password. Please try again.' });
       }
-    } catch (error: any) {
-      setErrors({ general: error?.message || 'Something went wrong. Please try again.' });
+    } catch (error: unknown) {
+      setErrors({
+        general: getAuthErrorMessage(error, 'Unable to sign in. Please try again.')
+      });
     } finally {
       setIsLoading(false);
     }
