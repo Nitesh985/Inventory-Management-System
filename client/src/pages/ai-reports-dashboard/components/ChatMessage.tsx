@@ -30,39 +30,39 @@ const CHART_COLORS = [
 ];
 
 // ── Parse markdown tables from content ──────────────────────────────
-function extractTables(content: string): TableData[] {
-  const tables: TableData[] = [];
-  const lines = content.split('\n');
-  let i = 0;
+function parseTableRow(line: string): string[] | null {
+  const trimmed = line.trim();
+  if (!trimmed.includes('|')) return null;
 
-  while (i < lines.length) {
-    const line = lines[i].trim();
-    if (line.startsWith('|') && line.endsWith('|')) {
-      const headerCells = line.split('|').filter(c => c.trim() !== '').map(c => c.trim());
+  const row = trimmed.replace(/^\|/, '').replace(/\|$/, '');
+  return row.split('|').map(cell => cell.trim());
+}
 
-      // Next line should be separator
-      if (i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())) {
-        const rows: string[][] = [];
-        let j = i + 2;
-        while (j < lines.length) {
-          const rowLine = lines[j].trim();
-          if (rowLine.startsWith('|') && rowLine.endsWith('|')) {
-            rows.push(rowLine.split('|').filter(c => c.trim() !== '').map(c => c.trim()));
-            j++;
-          } else {
-            break;
-          }
-        }
-        if (rows.length > 0) {
-          tables.push({ headers: headerCells, rows });
-        }
-        i = j;
-        continue;
-      }
-    }
-    i++;
+function parseTableAt(lines: string[], start: number): { table: TableData; end: number } | null {
+  const headers = parseTableRow(lines[start]);
+  const separator = lines[start + 1] ? parseTableRow(lines[start + 1]) : null;
+
+  if (
+    !headers ||
+    headers.length < 2 ||
+    !separator ||
+    separator.length !== headers.length ||
+    !separator.every(cell => /^:?-{3,}:?$/.test(cell))
+  ) {
+    return null;
   }
-  return tables;
+
+  const rows: string[][] = [];
+  let end = start + 2;
+  let row = parseTableRow(lines[end] ?? '');
+
+  while (row) {
+    rows.push(headers.map((_, index) => row?.[index] ?? ''));
+    end++;
+    row = parseTableRow(lines[end] ?? '');
+  }
+
+  return { table: { headers, rows }, end };
 }
 
 // ── Parse numeric value from string (handles commas, Rs., etc) ──────
@@ -155,7 +155,7 @@ function DataVisualization({ table }: { table: TableData }) {
                     } ${i === table.headers.length - 1 ? 'rounded-tr-lg' : ''}`}
                     style={{ background: 'linear-gradient(135deg, #7c3aed, #3b82f6)' }}
                   >
-                    {h}
+                    <InlineMarkdown content={h} />
                   </th>
                 ))}
               </tr>
@@ -175,7 +175,7 @@ function DataVisualization({ table }: { table: TableData }) {
                         ci === 0 ? 'font-medium text-gray-800' : 'text-gray-600'
                       } ${parseNumeric(cell) !== null && ci > 0 ? 'text-right tabular-nums' : ''}`}
                     >
-                      {cell}
+                      <InlineMarkdown content={cell} />
                     </td>
                   ))}
                 </tr>
@@ -337,24 +337,14 @@ function DataVisualization({ table }: { table: TableData }) {
 
 // ── Split content around tables to render charts alongside markdown ──
 function renderContentWithCharts(content: string) {
-  const tables = extractTables(content);
-  if (tables.length === 0) {
-    return <MarkdownRenderer content={content} />;
-  }
-
-  // Split content on table boundaries and interleave with DataVisualization
   const parts: React.ReactNode[] = [];
   const lines = content.split('\n');
   let partStart = 0;
-  let tableIdx = 0;
   let i = 0;
 
-  while (i < lines.length && tableIdx < tables.length) {
-    const line = lines[i].trim();
-    if (
-      line.startsWith('|') && line.endsWith('|') &&
-      i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())
-    ) {
+  while (i < lines.length) {
+    const parsedTable = parseTableAt(lines, i);
+    if (parsedTable) {
       // Found a table start — emit text before it
       if (partStart < i) {
         const textBefore = lines.slice(partStart, i).join('\n').trim();
@@ -363,16 +353,9 @@ function renderContentWithCharts(content: string) {
         }
       }
 
-      // Skip past the table lines
-      let j = i + 2;
-      while (j < lines.length && lines[j].trim().startsWith('|') && lines[j].trim().endsWith('|')) {
-        j++;
-      }
-
-      parts.push(<DataVisualization key={`chart-${i}`} table={tables[tableIdx]} />);
-      tableIdx++;
-      partStart = j;
-      i = j;
+      parts.push(<DataVisualization key={`chart-${i}`} table={parsedTable.table} />);
+      partStart = parsedTable.end;
+      i = parsedTable.end;
     } else {
       i++;
     }
@@ -387,6 +370,14 @@ function renderContentWithCharts(content: string) {
   }
 
   return <>{parts}</>;
+}
+
+function InlineMarkdown({ content }: { content: string }) {
+  return (
+    <ReactMarkdown components={{ p: ({ children }) => <>{children}</> }}>
+      {content}
+    </ReactMarkdown>
+  );
 }
 
 // ── Markdown Renderer ───────────────────────────────────────────────
